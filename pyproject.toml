@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dushe-cli"
+description = "按关键词查找短剧并按线路逐集保存为 MP4"
+readme = "README.md"
+requires-python = ">=3.10"
+dynamic = ["version", "dependencies"]
+
+[project.scripts]
+dushe = "dushe.cli:main"
+
+[tool.setuptools]
+packages = ["dushe"]
+
+[tool.setuptools.dynamic]
+version = {attr = "dushe.__version__"}
+dependencies = {file = ["requirements.txt"]}
