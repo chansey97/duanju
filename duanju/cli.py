@@ -8,8 +8,9 @@ import sys
 from urllib.parse import urlsplit
 
 from . import __version__
+from .config import SiteConfig
 from .download import Downloader, directory, filename
-from .models import DusheError, NoStream
+from .models import DuanjuError, NoStream
 
 
 def _positive(value: str) -> int:
@@ -30,17 +31,19 @@ def _nonempty(value: str) -> str:
     return value.strip()
 
 
-def parser() -> argparse.ArgumentParser:
+def parser(config: SiteConfig) -> argparse.ArgumentParser:
+    prog = config.command
     cli = argparse.ArgumentParser(
-        prog="dushe", description="毒蛇短剧下载器 · 搜索、查看线路、逐集保存 MP4",
-        epilog="示例：dushe search 重生  /  dushe info 431920  /  dushe download 431920 -l 41",
+        prog=prog, description=f"{config.name}短剧下载器 · 搜索、查看线路、逐集保存 MP4",
+        epilog=f"示例  {prog} search 重生  /  {prog} info 431920  /  {prog} download 431920 -l 41",
     )
-    cli.add_argument("-V", "--version", action="version", version=f"dushe {__version__}")
+    cli.set_defaults(prog=prog)
+    cli.add_argument("-V", "--version", action="version", version=f"{prog} {__version__}")
     sub = cli.add_subparsers(dest="command", required=True, title="命令")
     shared = argparse.ArgumentParser(add_help=False)
     network = shared.add_argument_group("网络设置")
-    network.add_argument("--base-url", default=os.getenv("DUSHE_BASE_URL"),
-                         help="站点首页，默认 https://www.duse1.com:51111")
+    network.add_argument("--base-url", default=os.getenv(config.url_env) or config.base_url,
+                         help=f"站点首页，默认 {config.base_url}，可通过 {config.url_env} 设置")
     network.add_argument("--browser", choices=["auto", "chrome", "msedge", "chromium"],
                          default="auto", help="默认按 Chrome、Edge、Chromium 顺序尝试")
     network.add_argument("--proxy", help="指定 HTTP 代理，例如 http://127.0.0.1:8080")
@@ -59,8 +62,8 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument("id", type=_drama_id, help="短剧 ID")
     download.add_argument("-l", "--line", type=_nonempty, required=True,
                           help="info 列出的线路 ID 或名称，例如 41 或 超清2")
-    download.add_argument("-o", "--output", type=Path, default=Path("downloads"),
-                          help="保存根目录，默认 ./downloads")
+    download.add_argument("-o", "--output", type=Path, default=config.output,
+                          help=f"保存根目录，默认 ./{config.output.as_posix()}")
     download.add_argument("-e", "--episodes", help="仅下载指定序号，例如 1,3-5。默认全部")
     download.add_argument("--overwrite", action="store_true", help="重新下载并替换已有文件")
     download.add_argument("--dry-run", action="store_true", help="只列下载计划，不请求视频")
@@ -75,7 +78,7 @@ def _show_info(site, drama, args):
                 site.stream(line.episodes[0], retry=True)
             except NoStream:
                 row["first_source"] = "未提供地址"
-            except DusheError:
+            except DuanjuError:
                 row["first_source"] = "检查失败"
             else:
                 row["first_source"] = "有地址"
@@ -91,21 +94,20 @@ def _show_info(site, drama, args):
               f"{len(line.episodes)}/{line.total}{note}{check}")
     for row in data["lines"]:
         if row.get("first_source", "有地址") == "有地址" and len(row["episodes"]) == row["total"]:
-            print(f"下载示例  dushe download {drama.id} -l {row['id']}")
+            print(f"下载示例  {args.prog} download {drama.id} -l {row['id']}")
             break
 
 
 def _run(args) -> int:
     try:
-        from .site import DEFAULT_SITE, open_site
+        from .site import open_site
     except ModuleNotFoundError as exc:
-        raise DusheError("缺少依赖，请运行 python -m pip install -r requirements.txt") from exc
+        raise DuanjuError("缺少依赖，请运行 python -m pip install -r requirements.txt") from exc
     if args.proxy:
         parsed = urlsplit(args.proxy)
         if parsed.scheme != "http" or not parsed.hostname or parsed.username is not None:
-            raise DusheError("--proxy 仅支持不含账号信息的 HTTP 代理地址。")
-    with open_site(args.base_url or DEFAULT_SITE, args.browser, args.timeout, args.retries,
-                   args.proxy) as site:
+            raise DuanjuError("--proxy 仅支持不含账号信息的 HTTP 代理地址。")
+    with open_site(args.base_url, args.browser, args.timeout, args.retries, args.proxy) as site:
         if args.command == "search":
             rows, more = site.search(args.keyword, args.page)
             if args.json:
@@ -139,14 +141,14 @@ def _run(args) -> int:
         return downloader.run(site, folder, selected)
 
 
-def main(argv=None) -> int:
+def main(config: SiteConfig, argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
-    args = parser().parse_args(argv)
+    args = parser(config).parse_args(argv)
     try:
         return _run(args)
-    except (DusheError, OSError, ValueError) as exc:
+    except (DuanjuError, OSError, ValueError) as exc:
         print(f"错误：{exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

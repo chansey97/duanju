@@ -6,13 +6,11 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import Error, TimeoutError, sync_playwright
 
-from .models import Drama, DusheError, Episode, SearchResult
+from .models import Drama, DuanjuError, Episode, SearchResult
 from .pages import parse_detail, parse_results, parse_stream, search_path
 
-DEFAULT_SITE = "https://www.duse1.com:51111"
 
-
-class _ServerError(DusheError):
+class _ServerError(DuanjuError):
     """站点返回暂时性服务器错误。"""
 
 
@@ -21,7 +19,7 @@ def open_site(base: str, browser: str, timeout: int, retries: int, proxy: str | 
     parts = urlsplit(base)
     if (parts.scheme not in ("https", "http") or not parts.hostname or parts.username
             or parts.query or parts.fragment or parts.path.strip("/")):
-        raise DusheError("--base-url 应为站点首页地址，例如 " + DEFAULT_SITE)
+        raise DuanjuError("--base-url 应为 HTTP(S) 站点首页地址，请勿包含子路径或查询参数。")
     channels = ["chrome", "msedge", "chromium"] if browser == "auto" else [browser]
     try:
         with sync_playwright() as pw:
@@ -35,7 +33,7 @@ def open_site(base: str, browser: str, timeout: int, retries: int, proxy: str | 
                 except Error:
                     continue
             else:
-                raise DusheError(
+                raise DuanjuError(
                     "浏览器启动失败。请安装 Chrome、Edge，或运行 python -m playwright install chromium。"
                 )
             try:
@@ -44,7 +42,7 @@ def open_site(base: str, browser: str, timeout: int, retries: int, proxy: str | 
             finally:
                 engine.close()
     except Error as exc:
-        raise DusheError(f"浏览器运行异常，{str(exc).splitlines()[0]}") from exc
+        raise DuanjuError(f"浏览器运行异常，{str(exc).splitlines()[0]}") from exc
 
 
 class Site:
@@ -69,7 +67,7 @@ class Site:
                 page.goto(url, wait_until="commit")
             response = ready.value
             if not response.ok:
-                error = _ServerError if 500 <= response.status < 600 else DusheError
+                error = _ServerError if 500 <= response.status < 600 else DuanjuError
                 raise error(f"请求 {urlsplit(path).path} 失败，HTTP {response.status}")
             return response.text()
         finally:
@@ -89,7 +87,7 @@ class Site:
                 reason = str(exc).splitlines()[0].split(" at http")[0]
             if attempt < retries:
                 time.sleep(min(2 ** attempt, 5))
-        raise DusheError(f"{self.base}{urlsplit(path).path} {reason}，请检查站点地址、网络或代理。")
+        raise DuanjuError(f"{self.base}{urlsplit(path).path} {reason}，请检查站点地址、网络或代理。")
 
     def search(self, keyword: str, page: int) -> tuple[list[SearchResult], bool]:
         form = self.read("/")

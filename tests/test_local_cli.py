@@ -13,7 +13,7 @@ import threading
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
-from tests.test_dushe import DETAIL, HOME, RESULTS
+from tests.test_core import DETAIL, HOME, RESULTS
 
 
 class LocalSite(SimpleHTTPRequestHandler):
@@ -52,7 +52,7 @@ class LocalSite(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
 
-@unittest.skipUnless(os.getenv("DUSHE_E2E") == "1", "设置 DUSHE_E2E=1 运行本机端到端测试")
+@unittest.skipUnless(os.getenv("DUANJU_E2E") == "1", "设置 DUANJU_E2E=1 运行本机端到端测试")
 class LocalCliTests(unittest.TestCase):
     def setUp(self):
         self.assertTrue(shutil.which("ffmpeg") and shutil.which("ffprobe"))
@@ -79,19 +79,28 @@ class LocalCliTests(unittest.TestCase):
 
     def cli(self, *args):
         result = subprocess.run(
-            [sys.executable, "-m", "dushe", *args, "--base-url", self.url, "--retries", "0"],
+            [sys.executable, "-m", self.command, *args, "--base-url", self.url, "--retries", "0"],
+            cwd=self.root, env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
             capture_output=True, encoding="utf-8", timeout=45,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
 
-    def test_full_download_and_skip(self):
+    def test_dushe_download_and_skip(self):
+        self.command = "dushe"
+        self.check_full_download_and_skip()
+
+    def test_keke_download_and_skip(self):
+        self.command = "keke"
+        self.check_full_download_and_skip()
+
+    def check_full_download_and_skip(self):
         self.assertEqual(json.loads(self.cli("search", "测试", "--json"))["results"][0]["id"], "123")
         info = json.loads(self.cli("info", "123", "--json", "--check"))
         self.assertEqual([line["id"] for line in info["lines"]], ["41", "42"])
         self.assertEqual([line["first_source"] for line in info["lines"]], ["有地址", "未提供地址"])
-        output = self.root / "downloads"
-        args = ("download", "123", "--line", "超清2", "-o", str(output))
+        output = self.root / "downloads" / self.command
+        args = ("download", "123", "--line", "超清2")
         self.assertIn("002 第2集.mp4", self.cli(*args, "--dry-run"))
         self.assertFalse(output.exists())
         self.assertIn("下载 2，跳过 0，失败 0", self.cli(*args))

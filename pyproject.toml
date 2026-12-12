@@ -3,18 +3,20 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "dushe-cli"
-description = "按关键词查找短剧并按线路逐集保存为 MP4"
+name = "duanju-cli"
+description = "多站点短剧下载器，按关键词查找短剧并按线路逐集保存为 MP4"
 readme = "README.md"
 requires-python = ">=3.10"
 dynamic = ["version", "dependencies"]
 
 [project.scripts]
-dushe = "dushe.cli:main"
+dushe = "dushe:main"
+keke = "keke:main"
 
 [tool.setuptools]
-packages = ["dushe"]
+packages = ["duanju"]
+py-modules = ["dushe", "keke"]
 
 [tool.setuptools.dynamic]
-version = {attr = "dushe.__version__"}
+version = {attr = "duanju.__version__"}
 dependencies = {file = ["requirements.txt"]}

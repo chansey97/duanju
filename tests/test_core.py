@@ -6,9 +6,9 @@ import unittest
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
-from dushe.download import Downloader, filename, safe_name
-from dushe.models import DusheError, NoStream
-from dushe.pages import parse_detail, parse_results, parse_stream, search_path
+from duanju.download import Downloader, filename, safe_name
+from duanju.models import DuanjuError, NoStream
+from duanju.pages import parse_detail, parse_results, parse_stream, search_path
 
 
 HOME = """
@@ -62,7 +62,7 @@ class ParseTests(unittest.TestCase):
 
     def test_empty_page_and_invalid_page_are_different(self):
         self.assertEqual(parse_results('<div class="search-result-list"></div>'), ([], False))
-        with self.assertRaises(DusheError):
+        with self.assertRaises(DuanjuError):
             parse_results("<title>验证失败</title>")
 
     def test_lines_and_order(self):
@@ -74,10 +74,10 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(line.select("2,1-2,2"), list(line.episodes))
         self.assertEqual(drama.line("sll").select(None)[0].label, "合全集")
         self.assertEqual(drama.line("42").quality, "高清")
-        with self.assertRaises(DusheError):
+        with self.assertRaises(DuanjuError):
             drama.line("99")
         for bad in ("3", "0", "-1", "1-", "2-1", "1,,2"):
-            with self.subTest(spec=bad), self.assertRaises(DusheError):
+            with self.subTest(spec=bad), self.assertRaises(DuanjuError):
                 line.select(bad)
 
     def test_partial_list(self):
@@ -85,12 +85,12 @@ class ParseTests(unittest.TestCase):
         line = drama.line("41")
         self.assertEqual(line.select("1")[0].number, 1)
         for spec in (None, "2"):
-            with self.assertRaises(DusheError):
+            with self.assertRaises(DuanjuError):
                 line.select(spec)
 
     def test_mixed_ids_fail(self):
         for wrong in ("111-41-912", "123-40-912", "123-41-903"):
-            with self.subTest(wrong=wrong), self.assertRaises(DusheError):
+            with self.subTest(wrong=wrong), self.assertRaises(DuanjuError):
                 parse_detail(DETAIL.replace("123-41-912", wrong), "123")
 
     def test_player(self):
@@ -99,7 +99,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(parse_stream(source, page), "https://cdn.test/x.m3u8?t=1&n=2")
         self.assertEqual(parse_stream("playSource={src:'/v.mp4'}", page), "https://example.test/v.mp4")
         for src in ("", "file:///c:/sample", "ftp://cdn.test/a.mp4", "javascript:alert(1)"):
-            with self.subTest(src=src), self.assertRaises(DusheError):
+            with self.subTest(src=src), self.assertRaises(DuanjuError):
                 parse_stream('playSource={src:"' + src + '"}; // demo: "https://demo/x.mp4"', page)
 
     def test_filename(self):
@@ -117,8 +117,8 @@ class DownloadTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.out = self.root / filename(self.episodes[0])
-        for context in (patch("dushe.download.shutil.which", return_value="tool"),
-                        patch("dushe.download.time.sleep"), redirect_stdout(StringIO()),
+        for context in (patch("duanju.download.shutil.which", return_value="tool"),
+                        patch("duanju.download.time.sleep"), redirect_stdout(StringIO()),
                         redirect_stderr(StringIO())):
             context.__enter__()
             self.addCleanup(context.__exit__, None, None, None)
@@ -127,9 +127,9 @@ class DownloadTests(unittest.TestCase):
         def copy(url, dest, *_):
             dest.write_text(url)
             if url == "first":
-                raise DusheError("超时")
+                raise DuanjuError("超时")
 
-        with patch("dushe.download._remux", side_effect=copy):
+        with patch("duanju.download._remux", side_effect=copy):
             code = Downloader(10, 1, None, False).run(self.site, self.root, self.episodes)
         self.assertEqual(code, 0)
         self.assertEqual(self.out.read_text(), "second")
@@ -138,7 +138,7 @@ class DownloadTests(unittest.TestCase):
 
     def test_failure_preserves_old_file_and_continues(self):
         self.out.write_text("existing")
-        with patch("dushe.download._remux", side_effect=[DusheError("测试错误"), None]):
+        with patch("duanju.download._remux", side_effect=[DuanjuError("测试错误"), None]):
             code = Downloader(10, 0, None, True).run(self.site, self.root, self.episodes)
         self.assertEqual(code, 1)
         self.assertEqual(self.out.read_text(), "existing")
@@ -147,7 +147,7 @@ class DownloadTests(unittest.TestCase):
 
     def test_skip(self):
         self.out.write_text("existing")
-        with patch("dushe.download._verify"):
+        with patch("duanju.download._verify"):
             code = Downloader(10, 0, None, False).run(self.site, self.root, self.episodes[:1])
         self.assertEqual(code, 0)
         self.site.stream.assert_not_called()

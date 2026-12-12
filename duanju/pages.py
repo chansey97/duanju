@@ -6,14 +6,14 @@ from urllib.parse import urlencode, urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
-from .models import Drama, DusheError, Episode, Line, NoStream, SearchResult
+from .models import Drama, DuanjuError, Episode, Line, NoStream, SearchResult
 
 
 def search_path(source: str, keyword: str, page: int) -> str:
     doc = BeautifulSoup(source, "html.parser")
     form = doc.select_one('form[action="/search"]')
     if not form or not form.select_one('input[name="k"]'):
-        raise DusheError("未找到搜索表单，请确认站点地址和页面是否正常。")
+        raise DuanjuError("未找到搜索表单，请确认站点地址和页面是否正常。")
     params = {field["name"]: field.get("value", "")
               for field in form.select('input[type="hidden"][name]')}
     params["k"] = keyword
@@ -26,7 +26,7 @@ def parse_results(source: str) -> tuple[list[SearchResult], bool]:
     doc = BeautifulSoup(source, "html.parser")
     items = doc.select("a.search-result-item")
     if not items and not doc.select_one(".search-result-info, .search-result-list"):
-        raise DusheError("无法识别搜索结果页，请检查站点是否限制访问或已改版。")
+        raise DuanjuError("无法识别搜索结果页，请检查站点是否限制访问或已改版。")
     results = {}
     for item in items:
         match = re.fullmatch(r"/detail/([0-9]+)\.html", urlsplit(item.get("href", "")).path)
@@ -34,7 +34,7 @@ def parse_results(source: str) -> tuple[list[SearchResult], bool]:
         category = item.select_one(".search-result-item-header")
         year = item.select_one(".tags span")
         if not match or not title or not category:
-            raise DusheError("搜索结果缺少 ID、片名或类型，无法准确筛选短剧。")
+            raise DuanjuError("搜索结果缺少 ID、片名或类型，无法准确筛选短剧。")
         result = SearchResult(match[1], title.get_text(strip=True),
                               year.get_text(strip=True) if year else "",
                               category.get_text(strip=True))
@@ -52,13 +52,13 @@ def parse_detail(source: str, drama_id: str) -> Drama:
         title = doc.title.get_text(strip=True).split("-高清免费")[0]
     box = doc.select_one(".detail-play-box")
     if not title or not box:
-        raise DusheError(f"无法识别短剧 {drama_id} 的详情页，请核对 ID。")
+        raise DuanjuError(f"无法识别短剧 {drama_id} 的详情页，请核对 ID。")
     labels = box.select(".source-list-box-main .source-item")
     groups = box.select(".episode-list-box-main .episode-list")
     if not labels and not groups:
-        raise DusheError(f"《{title}》当前没有网页播放线路。")
+        raise DuanjuError(f"《{title}》当前没有网页播放线路。")
     if len(labels) != len(groups):
-        raise DusheError("线路与分集列表数量不匹配，无法确认剧集归属。")
+        raise DuanjuError("线路与分集列表数量不匹配，无法确认剧集归属。")
 
     lines = []
     for label, group in zip(labels, groups):
@@ -75,12 +75,12 @@ def parse_detail(source: str, drama_id: str) -> Drama:
             if not match:
                 continue
             if match[1] != drama_id or line_id not in (None, match[2]):
-                raise DusheError("播放链接中的短剧 ID 或线路 ID 与列表不一致。")
+                raise DuanjuError("播放链接中的短剧 ID 或线路 ID 与列表不一致。")
             line_id = match[2]
             raw = link.get("data-index", "")
             number = int(raw) if re.fullmatch("[1-9][0-9]{0,5}", raw) else position
             if number in episodes or path in paths:
-                raise DusheError(f"线路 {line_id} 含有重复的序号或播放链接。")
+                raise DuanjuError(f"线路 {line_id} 含有重复的序号或播放链接。")
             paths.add(path)
             episodes[number] = Episode(number, link.get_text(strip=True) or f"第{number}集", path)
         if not episodes:
@@ -91,7 +91,7 @@ def parse_detail(source: str, drama_id: str) -> Drama:
                           quality.get_text(strip=True) if quality else "",
                           tuple(episodes[n] for n in sorted(episodes)), total))
     if not lines:
-        raise DusheError(f"《{title}》没有可识别的网页分集链接。")
+        raise DuanjuError(f"《{title}》没有可识别的网页分集链接。")
     return Drama(drama_id, title, tuple(lines))
 
 

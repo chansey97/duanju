@@ -14,7 +14,7 @@ import time
 from urllib.parse import urlsplit
 from urllib.request import getproxies, proxy_bypass
 
-from .models import Drama, DusheError, Episode, Line, NoStream
+from .models import Drama, DuanjuError, Episode, Line, NoStream
 
 
 def safe_name(value: str) -> str:
@@ -55,9 +55,9 @@ def _verify(path: Path, expected: float = 0) -> None:
         if not info["streams"] or not duration > 0:
             raise ValueError
     except (subprocess.SubprocessError, KeyError, ValueError, TypeError) as exc:
-        raise DusheError(f"{path.name} 未通过视频流和时长校验") from exc
+        raise DuanjuError(f"{path.name} 未通过视频流和时长校验") from exc
     if expected and duration + max(0.8, expected * 0.002) < expected:
-        raise DusheError(f"视频不完整，实际 {duration:.1f} 秒，预期 {expected:.1f} 秒")
+        raise DuanjuError(f"视频不完整，实际 {duration:.1f} 秒，预期 {expected:.1f} 秒")
 
 
 def _remux(url: str, target: Path, timeout: int, proxy: str | None) -> None:
@@ -100,9 +100,9 @@ def _remux(url: str, target: Path, timeout: int, proxy: str | None) -> None:
             raise
     if status:
         reason = " / ".join(tail) or f"退出码 {status}"
-        raise DusheError(f"FFmpeg 下载失败，{reason}")
+        raise DuanjuError(f"FFmpeg 下载失败，{reason}")
     if skipped:
-        raise DusheError("FFmpeg 跳过了丢失的视频分片")
+        raise DuanjuError("FFmpeg 跳过了丢失的视频分片")
     _verify(target, expected)
 
 
@@ -127,7 +127,7 @@ class Downloader:
     def run(self, site, folder: Path, episodes: list[Episode]) -> int:
         for command in ("ffmpeg", "ffprobe"):
             if not shutil.which(command):
-                raise DusheError(f"找不到 {command}，请安装 FFmpeg 并将 bin 目录加入 PATH。")
+                raise DuanjuError(f"找不到 {command}，请安装 FFmpeg 并将 bin 目录加入 PATH。")
         folder.mkdir(parents=True, exist_ok=True)
         failures = []
         skipped = 0
@@ -137,7 +137,7 @@ class Downloader:
             if output.exists() and not self.overwrite:
                 try:
                     _verify(output)
-                except DusheError as exc:
+                except DuanjuError as exc:
                     print(f"  {exc}，请用 --overwrite 重新下载。", file=sys.stderr)
                     failures.append(episode.number)
                 else:
@@ -148,7 +148,7 @@ class Downloader:
                 try:
                     # 重试时重新读取该集，避免复用已过期的媒体链接。
                     self._save(site.stream(episode), output)
-                except DusheError as exc:
+                except DuanjuError as exc:
                     if attempt == self.retries or isinstance(exc, NoStream):
                         print(f"  失败，{exc}", file=sys.stderr, flush=True)
                         failures.append(episode.number)
