@@ -1,40 +1,42 @@
-# 多站点短剧下载器
+# Multi-Site Short Drama Downloader
 
-## 安装
+**English** | [简体中文](./README.zh-CN.md)
 
-在 Windows 上安装 Python 3.10+、Chrome 或 Edge，以及 FFmpeg（建议 7.1+）。确保在 PowerShell 中能运行 `python`、`ffmpeg` 和 `ffprobe`。
+## Installation
 
-在项目目录打开 PowerShell，执行一次以下命令。
+On Windows, install Python 3.10 or later, Chrome or Edge, and FFmpeg (7.1 or later recommended). Make sure you can run `python`, `ffmpeg`, and `ffprobe` in PowerShell.
+
+Open PowerShell in the project directory and run these commands once.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-## 使用
+## Usage
 
-| 站点 | 命令 | 默认保存目录 |
+| Site | Command | Default download folder |
 | --- | --- | --- |
-| 毒蛇 | `.\dushe.cmd` | `downloads/dushe/` |
-| 可可 | `.\keke.cmd` | `downloads/keke/` |
+| Dushe | `.\dushe.cmd` | `downloads/dushe/` |
+| Keke | `.\keke.cmd` | `downloads/keke/` |
 
-在项目目录运行。以下以可可为例，使用毒蛇时将 `.\keke.cmd` 换成 `.\dushe.cmd`。请将示例中的短剧 ID `431920` 和线路 ID `41` 换成实际查询结果。
+Run the commands from the project directory. The examples use Keke. For Dushe, replace `.\keke.cmd` with `.\dushe.cmd`. Use the drama ID and stream ID from your results in place of `431920` and `41`.
 
 ```powershell
-# 1. 按关键词搜索，获取短剧 ID
+# 1. Search by keyword to find the drama ID. “重生” means “rebirth”.
 .\keke.cmd search "重生"
 
-# 2. 查看线路 ID，检查各线路首集是否有播放地址
+# 2. List stream IDs and check whether each stream has a URL for the first episode.
 .\keke.cmd info 431920 --check
 
-# 3. 选择线路，下载整部短剧
+# 3. Download the full series from the selected stream.
 .\keke.cmd download 431920 -l 41
 ```
 
-用 `-e` 选集，用 `-o` 指定保存目录。以下命令只下载第 1 集和第 3 至 5 集。
+Use `-e` to select episodes and `-o` to choose a download folder. This example downloads episode 1 and episodes 3 through 5.
 
 ```powershell
 .\keke.cmd download 431920 -l 41 -e "1,3-5" -o "D:\短剧"
 ```
 
-下载中断后，重新运行原命令即可跳过已完成的剧集。用 `.\keke.cmd download --help` 查看更多选项。
+If a download stops, rerun the same command to skip completed episodes. Run `.\keke.cmd download --help` for more options.
