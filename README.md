@@ -15,10 +15,10 @@ python -m venv .venv
 
 ## Usage
 
-| Site | Command | Default download folder |
-| --- | --- | --- |
-| Dushe | `.\dushe.cmd` | `downloads/dushe/` |
-| Keke | `.\keke.cmd` | `downloads/keke/` |
+| Site | Source URL | Command | Default download folder |
+| --- | --- | --- | --- |
+| Dushe | <https://www.duse1.com:51111/> | `.\dushe.cmd` | `downloads/dushe/` |
+| Keke | <https://www.keke3.app/> | `.\keke.cmd` | `downloads/keke/` |
 
 Run the commands from the project directory. The examples use Keke. For Dushe, replace `.\keke.cmd` with `.\dushe.cmd`. Use the drama ID and stream ID from your results in place of `431920` and `41`.
 

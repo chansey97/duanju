@@ -15,10 +15,10 @@ python -m venv .venv
 
 ## 使用
 
-| 站点 | 命令 | 默认保存目录 |
-| --- | --- | --- |
-| 毒蛇 | `.\dushe.cmd` | `downloads/dushe/` |
-| 可可 | `.\keke.cmd` | `downloads/keke/` |
+| 站点 | 源站地址 | 命令 | 默认保存目录 |
+| --- | --- | --- | --- |
+| 毒蛇 | <https://www.duse1.com:51111/> | `.\dushe.cmd` | `downloads/dushe/` |
+| 可可 | <https://www.keke3.app/> | `.\keke.cmd` | `downloads/keke/` |
 
 在项目目录运行。以下以可可为例，使用毒蛇时将 `.\keke.cmd` 换成 `.\dushe.cmd`。请将示例中的短剧 ID `431920` 和线路 ID `41` 换成实际查询结果。
 
