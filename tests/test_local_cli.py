@@ -86,8 +86,8 @@ class LocalCliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
 
-    def test_dushe_download_and_skip(self):
-        self.command = "dushe"
+    def test_duse_download_and_skip(self):
+        self.command = "duse"
         self.check_full_download_and_skip()
 
     def test_keke_download_and_skip(self):

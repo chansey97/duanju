@@ -17,10 +17,10 @@ python -m venv .venv
 
 | Site | Source URL | Command | Default download folder |
 | --- | --- | --- | --- |
-| Dushe | <https://www.duse1.com:51111/> | `.\dushe.cmd` | `downloads/dushe/` |
+| Duse | <https://www.duse1.com:51111/> | `.\duse.cmd` | `downloads/duse/` |
 | Keke | <https://www.keke3.app/> | `.\keke.cmd` | `downloads/keke/` |
 
-Run the commands from the project directory. The examples use Keke. For Dushe, replace `.\keke.cmd` with `.\dushe.cmd`. Use the drama ID and stream ID from your results in place of `431920` and `41`.
+Run the commands from the project directory. The examples use Keke. For Duse, replace `.\keke.cmd` with `.\duse.cmd`. Use the drama ID and stream ID from your results in place of `431920` and `41`.
 
 ```powershell
 # 1. Search by keyword to find the drama ID. “重生” means “rebirth”.

@@ -10,12 +10,12 @@ requires-python = ">=3.10"
 dynamic = ["version", "dependencies"]
 
 [project.scripts]
-dushe = "dushe:main"
+duse = "duse:main"
 keke = "keke:main"
 
 [tool.setuptools]
 packages = ["duanju"]
-py-modules = ["dushe", "keke"]
+py-modules = ["duse", "keke"]
 
 [tool.setuptools.dynamic]
 version = {attr = "duanju.__version__"}
